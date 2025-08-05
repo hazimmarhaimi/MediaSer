@@ -7,6 +7,7 @@ public class MovieController : Controller
     {
         if (string.IsNullOrEmpty(trailerUrl))
         {
+            
             return NotFound("Trailer URL is missing.");
         }
 
