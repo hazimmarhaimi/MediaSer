@@ -1,0 +1,135 @@
+@model dynamic
+@{
+ViewData["Title"] = "Movies";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<h1>Popular Movies</h1>
+
+<div id="movie-container">
+    <p class="status-message">Loading movies...</p>
+</div>
+
+
+<!-- Custom Modal for messages -->
+<div id="messageModal" class="modal">
+    <div class="modal-content">
+        <p id="modalMessage"></p>
+        <button id="modalCloseButton" class="modal-close">OK</button>
+    </div>
+</div>
+
+<script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const movieContainer = document.getElementById('movie-container');
+            const modal = document.getElementById('messageModal');
+            const modalMessage = document.getElementById('modalMessage');
+            const modalCloseButton = document.getElementById('modalCloseButton');
+
+            // Function to show the custom modal
+            function showModal(message) {
+                modalMessage.textContent = message;
+                modal.style.display = 'flex';
+            }
+
+            // Close the modal when the button is clicked
+            modalCloseButton.addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+
+            // Function to fetch and display movies
+            async function fetchMovies() {
+                try {
+                    // API endpoint from your TmdbController
+                    const response = await fetch('/api/Tmdb/movies');
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+
+                    const movies = await response.json();
+
+                    if (movies.length === 0) {
+                        movieContainer.innerHTML = '<p class="status-message">No movies found.</p>';
+                        return;
+                    }
+
+                    // Clear loading message
+                    movieContainer.innerHTML = '';
+                    
+                    const movieListDiv = document.createElement('div');
+                    movieListDiv.classList.add('movie-list');
+                    movieContainer.appendChild(movieListDiv);
+
+                    // Iterate and create movie cards
+                    movies.forEach(movie => {
+                        const movieCard = document.createElement('div');
+                        movieCard.classList.add('movie-card');
+
+                        // Construct the full poster URL
+                        const posterUrl = movie.poster_path 
+                            ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+                            : 'https://placehold.co/200x300/1a1a1a/a3a3a3?text=No+Image';
+                        
+                        // Format the vote average to one decimal place
+                        const voteAverage = movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A';
+                        const releaseDate = movie.release_date ? movie.release_date.split('-')[0] : 'N/A';
+
+                        movieCard.innerHTML = `
+                            <div class="movie-card-poster">
+                                <img src="${posterUrl}" alt="Poster for ${movie.title}" onerror="this.onerror=null; this.src='https://placehold.co/200x300/1a1a1a/a3a3a3?text=No+Image';">
+                            </div>
+                            <div class="movie-overlay">
+                                <p>⭐ Rating: ${voteAverage}</p>
+                                <p>📅 Released: ${releaseDate}</p>
+                            </div>
+                            <div class="movie-card-info">
+                                <h3>${movie.title}</h3>
+                            </div>
+                        `;
+
+                        // Add click event to fetch trailer and redirect
+                        movieCard.addEventListener('click', () => fetchAndRedirectTrailer(movie.id, movie.title));
+                        movieListDiv.appendChild(movieCard);
+                    });
+                } catch (error) {
+                    console.error('Failed to fetch movies:', error);
+                    movieContainer.innerHTML = '<p class="status-message">Failed to load movies. Please try again later.</p>';
+                }
+            }
+
+            // Function to fetch trailer and redirect
+            async function fetchAndRedirectTrailer(movieId, movieTitle) {
+                try {
+                    const response = await fetch(`/api/Tmdb/trailer/${movieId}`);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    const data = await response.json();
+                    
+                    if (data && data.trailerUrl) {
+                        window.location.href = `/Tmdb/PlayTrailer?trailerUrl=${encodeURIComponent(data.trailerUrl)}&trailerTitle=${encodeURIComponent(movieTitle)}`;
+                    } else {
+                        showModal('No trailer available for this movie.');
+                    }
+                } catch (error) {
+                    console.error('Failed to fetch trailer:', error);
+                    showModal('Failed to load trailer. Please try again later.');
+                }
+            }
+
+            // Call the function to fetch movies on page load
+            fetchMovies();
+        });
+    </script>
+</body>
+</html>

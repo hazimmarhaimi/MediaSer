@@ -1,0 +1,41 @@
+@model dynamic
+
+@{
+    ViewBag.Title = "title";
+    Layout = "_Layout";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="trailer-container">
+    <h1>Trailer: @ViewData["MovieTitle"]</h1>
+    
+    @if (!string.IsNullOrEmpty(ViewData["TrailerUrl"] as string))
+    {
+        <div class="video-wrapper">
+            <iframe src="@ViewData["TrailerUrl"]" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+    }
+    else
+    {
+        <p class="status-message">No trailer available.</p>
+    }
+
+    <a href="javascript:void(0)" onclick="goBack()" class="back-button">Back to Movies</a>
+</div>
+
+<script>
+        function goBack() {
+            window.history.back();
+        }
+    </script>
+</body>
+</html>

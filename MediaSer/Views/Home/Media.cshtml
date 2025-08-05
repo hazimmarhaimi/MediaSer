@@ -1,0 +1,79 @@
+@{
+ViewData["Title"] = "Media Streaming";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <!-- Google Fonts for Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Link to external stylesheet -->
+    
+</head>
+<body>
+
+<h1>Streaming Media Demos</h1>
+
+<!-- Direct MP4 streaming section -->
+<section>
+    <h2>MP4 Video Stream</h2>
+    <video controls aria-label="MP4 video player">
+        <source src="@Url.Action("StreamMedia", "Home", new { fileName = "samplevid.mp4" })" type="video/mp4">
+        Your browser does not support the video tag.
+    </video>
+</section>
+
+<!-- HLS streaming section -->
+<section>
+    <h2>HLS Video Stream</h2>
+    <video id="hlsVideo" controls aria-label="HLS video player"></video>
+    <p id="hlsError" style="display: none;">Failed to load HLS stream. Please ensure the playlist exists and the server is configured correctly.</p>
+</section>
+
+<script>
+    const hlsVideo = document.getElementById('hlsVideo');
+    const hlsError = document.getElementById('hlsError');
+    // Ensure this URL is correct and points to your M3U8 file
+    const hlsSrc = '@Url.Action("StreamHls", "Home", new { fileName = "samplevid.m3u8" })';
+
+    if (Hls.isSupported()) {
+        const hls = new Hls();
+        hls.loadSource(hlsSrc);
+        hls.attachMedia(hlsVideo);
+        hls.on(Hls.Events.ERROR, (event, data) => {
+            if (data.fatal) {
+                // Log error for debugging purposes
+                console.error('HLS fatal error:', data);
+                hlsError.style.display = 'block'; // Show error message to user
+
+                // Specific handling for network errors related to manifest loading
+                if (data.type === Hls.ErrorTypes.NETWORK_ERROR && data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR) {
+                    hlsError.textContent = 'Failed to load HLS stream: The video playlist (M3U8) could not be found or accessed. Please check the file path and server configuration.';
+                } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                    hlsError.textContent = 'Failed to play HLS stream: There was an issue with the media data. It might be corrupted or in an unsupported format.';
+                } else {
+                    hlsError.textContent = 'Failed to load HLS stream due to an unexpected error. Please try again later.';
+                }
+
+                // Destroy the HLS instance to prevent further errors
+                hls.destroy();
+            }
+        });
+    } else if (hlsVideo.canPlayType('application/x-mpegURL')) {
+        // Native HLS support (e.g., Safari on iOS/macOS)
+        hlsVideo.src = hlsSrc;
+        hlsVideo.addEventListener('error', () => {
+            hlsError.textContent = 'Your browser supports HLS natively, but failed to load the stream. Check the M3U8 URL.';
+            hlsError.style.display = 'block';
+        });
+    } else {
+        // Browser does not support HLS at all
+        hlsError.textContent = 'Your browser does not support HLS streaming. Please try a different browser (e.g., Chrome, Firefox, Safari).';
+        hlsError.style.display = 'block';
+    }
+</script>
+</body>
+</html>
